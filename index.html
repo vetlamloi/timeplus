@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Cộng Phút Giây</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+  <style>
+    body {
+      background: linear-gradient(135deg, #1e2937 0%, #334155 100%);
+      touch-action: manipulation;
+      height: 100vh;
+      overflow: hidden;
+    }
+    .keypad-btn {
+      transition: all 0.1s ease;
+      font-size: 1.4rem;
+    }
+    .keypad-btn:active {
+      transform: scale(0.92);
+    }
+    .toast {
+      animation: slideUp 0.3s ease, fadeOut 2.5s 0.5s forwards;
+    }
+    @keyframes slideUp { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    @keyframes fadeOut { to { opacity: 0; } }
+  </style>
+</head>
+<body class="text-white">
+  <div class="max-w-md mx-auto h-full flex flex-col p-4">
+    <h1 class="text-2xl font-bold text-center mb-3 flex items-center justify-center gap-2">
+      <i class="fas fa-stopwatch"></i> Cộng Phút Giây
+    </h1>
+
+    <!-- Tổng kết quả -->
+    <div class="bg-gradient-to-r from-cyan-600 to-teal-600 rounded-3xl p-4 mb-4 shadow-xl">
+      <div class="flex justify-between items-start">
+        <div>
+          <p class="text-cyan-100 text-xs">TỔNG THỜI GIAN</p>
+          <div id="total-time" class="text-4xl font-bold font-mono">00:00</div>
+        </div>
+        <div class="text-right">
+          <p class="text-cyan-100 text-xs">TỔNG GIÂY</p>
+          <div id="total-seconds" class="text-2xl font-bold">0</div>
+          <button onclick="copyTotal()" 
+                  class="mt-1 text-xs bg-white/20 hover:bg-white/30 px-3 py-1 rounded-2xl flex items-center gap-1">
+            <i class="fas fa-copy"></i> Sao chép
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Phần Input + Danh sách (5 dòng) -->
+    <div class="grid grid-cols-2 gap-3 mb-3" style="height: 285px;">
+      <!-- Input hiện tại -->
+      <div class="bg-slate-800 rounded-2xl p-5 flex items-center justify-center border border-cyan-500/30">
+        <div id="current-input" class="text-4xl font-mono tracking-widest text-cyan-400">00:00</div>
+      </div>
+
+      <!-- Danh sách đã thêm -->
+      <div class="bg-slate-800/60 rounded-2xl p-3 flex flex-col border border-slate-600">
+        <div class="flex justify-between items-center mb-2 px-1">
+          <p class="text-cyan-400 text-xs font-medium">ĐÃ THÊM (<span id="count" class="font-mono">0</span>)</p>
+          <div class="flex gap-2">
+            <button onclick="undoLast()" class="text-amber-400 hover:text-amber-500">
+              <i class="fas fa-undo text-sm"></i>
+            </button>
+            <button onclick="clearAll()" class="text-red-400 hover:text-red-500">
+              <i class="fas fa-trash text-sm"></i>
+            </button>
+          </div>
+        </div>
+        <div class="flex-1 overflow-y-auto text-sm pr-1" id="time-list" style="max-height: 235px;">
+          <p class="text-slate-400 text-center py-10 text-xs">Chưa có thời gian nào</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bàn phím - Đã thu gọn và nâng sát -->
+    <div class="bg-slate-800 rounded-3xl p-3">
+      <div class="grid grid-cols-4 gap-2.5 w-full">
+        <button onclick="addDigit('7')" class="keypad-btn bg-slate-700 hover:bg-slate-600 h-16 rounded-2xl">7</button>
+        <button onclick="addDigit('8')" class="keypad-btn bg-slate-700 hover:bg-slate-600 h-16 rounded-2xl">8</button>
+        <button onclick="addDigit('9')" class="keypad-btn bg-slate-700 hover:bg-slate-600 h-16 rounded-2xl">9</button>
+        <button onclick="addColon()" class="keypad-btn bg-amber-500/20 hover:bg-amber-500/30 text-amber-400 h-16 rounded-2xl text-3xl">:</button>
+        
+        <button onclick="addDigit('4')" class="keypad-btn bg-slate-700 hover:bg-slate-600 h-16 rounded-2xl">4</button>
+        <button onclick="addDigit('5')" class="keypad-btn bg-slate-700 hover:bg-slate-600 h-16 rounded-2xl">5</button>
+        <button onclick="addDigit('6')" class="keypad-btn bg-slate-700 hover:bg-slate-600 h-16 rounded-2xl">6</button>
+        <button onclick="backspace()" class="keypad-btn bg-slate-600 hover:bg-slate-500 h-16 rounded-2xl text-3xl">←</button>
+        
+        <button onclick="addDigit('1')" class="keypad-btn bg-slate-700 hover:bg-slate-600 h-16 rounded-2xl">1</button>
+        <button onclick="addDigit('2')" class="keypad-btn bg-slate-700 hover:bg-slate-600 h-16 rounded-2xl">2</button>
+        <button onclick="addDigit('3')" class="keypad-btn bg-slate-700 hover:bg-slate-600 h-16 rounded-2xl">3</button>
+        <button onclick="clearInput()" class="keypad-btn bg-red-500/20 hover:bg-red-500/30 text-red-400 h-16 rounded-2xl text-lg">DEL</button>
+        
+        <button onclick="addDigit('0')" class="keypad-btn bg-slate-700 hover:bg-slate-600 h-16 rounded-2xl col-span-2 text-4xl">0</button>
+        <button onclick="addTime()" class="keypad-btn bg-cyan-600 hover:bg-cyan-500 h-16 rounded-2xl col-span-2 text-4xl flex items-center justify-center">
+          <i class="fas fa-plus"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-800 text-white px-5 py-3 rounded-3xl shadow-2xl flex items-center gap-2 toast"></div>
+
+  <script>
+    let times = [];
+    let currentInput = "";
+
+    function saveToStorage() {
+      localStorage.setItem("addedTimes", JSON.stringify(times));
+    }
+
+    function loadFromStorage() {
+      const saved = localStorage.getItem("addedTimes");
+      if (saved) {
+        times = JSON.parse(saved);
+        renderTimeList();
+        calculateTotal();
+      }
+    }
+
+    function showToast(message, icon = "check") {
+      const toast = document.getElementById("toast");
+      toast.innerHTML = `<i class="fas fa-${icon}"></i> ${message}`;
+      toast.classList.remove("hidden");
+      setTimeout(() => toast.classList.add("hidden"), 2200);
+    }
+
+    function updateDisplay() {
+      document.getElementById("current-input").textContent = currentInput || "00:00";
+    }
+
+    function addDigit(digit) {
+      if (currentInput.replace(/:/g, "").length >= 6) return;
+      currentInput += digit;
+      const clean = currentInput.replace(/:/g, "");
+      if (clean.length === 2 && currentInput.length === 2) currentInput += ":";
+      if (clean.length === 4 && currentInput.length === 5) currentInput += ":";
+      updateDisplay();
+    }
+
+    function addColon() {
+      if (!currentInput.includes(":")) {
+        currentInput += ":";
+        updateDisplay();
+      }
+    }
+
+    function backspace() {
+      currentInput = currentInput.slice(0, -1);
+      updateDisplay();
+    }
+
+    function clearInput() {
+      currentInput = "";
+      updateDisplay();
+    }
+
+    function parseTime(timeStr) {
+      const parts = timeStr.split(":").map(n => parseInt(n) || 0);
+      let seconds = 0;
+      if (parts.length === 3) seconds = parts[0]*3600 + parts[1]*60 + parts[2];
+      else if (parts.length === 2) seconds = parts[0]*60 + parts[1];
+      else seconds = parts[0];
+
+      const secs = parts[parts.length-1] || 0;
+      const mins = parts[parts.length-2] || 0;
+      if (secs > 59 || mins > 59) return 0;
+      return seconds;
+    }
+
+    function formatTime(totalSeconds) {
+      const h = Math.floor(totalSeconds / 3600);
+      const m = Math.floor((totalSeconds % 3600) / 60);
+      const s = totalSeconds % 60;
+      if (h > 0) return `${h}:${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+      return `${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+    }
+
+    function addTime() {
+      if (!currentInput) return;
+      const sec = parseTime(currentInput);
+      if (sec === 0) {
+        showToast("Thời gian không hợp lệ!", "exclamation-triangle");
+        return;
+      }
+      times.push(sec);
+      saveToStorage();
+      renderTimeList();
+      calculateTotal();
+      clearInput();
+      showToast("Đã thêm ✓", "check");
+    }
+
+    function undoLast() {
+      if (times.length === 0) return;
+      times.pop();
+      saveToStorage();
+      renderTimeList();
+      calculateTotal();
+      showToast("Đã hoàn tác", "undo");
+    }
+
+    function renderTimeList() {
+      const list = document.getElementById("time-list");
+      document.getElementById("count").textContent = times.length;
+
+      if (times.length === 0) {
+        list.innerHTML = `<p class="text-slate-400 text-center py-10 text-xs">Chưa có thời gian nào</p>`;
+        return;
+      }
+
+      let html = `<div class="space-y-2">`;
+      times.forEach((sec, i) => {
+        html += `
+          <div class="flex justify-between items-center bg-slate-700/50 px-4 py-2.5 rounded-2xl">
+            <span class="font-mono">${formatTime(sec)}</span>
+            <button onclick="removeTime(${i})" class="text-red-400 hover:text-red-500">
+              <i class="fas fa-trash"></i>
+            </button>
+          </div>`;
+      });
+      html += `</div>`;
+      list.innerHTML = html;
+    }
+
+    function removeTime(index) {
+      times.splice(index, 1);
+      saveToStorage();
+      renderTimeList();
+      calculateTotal();
+    }
+
+    function clearAll() {
+      if (confirm("Xóa tất cả thời gian đã thêm?")) {
+        times = [];
+        saveToStorage();
+        renderTimeList();
+        calculateTotal();
+      }
+    }
+
+    function calculateTotal() {
+      const total = times.reduce((a, b) => a + b, 0);
+      document.getElementById("total-time").textContent = formatTime(total);
+      document.getElementById("total-seconds").textContent = total.toLocaleString('vi-VN');
+    }
+
+    function copyTotal() {
+      const total = document.getElementById("total-time").textContent;
+      navigator.clipboard.writeText(total).then(() => {
+        showToast("Đã sao chép: " + total);
+      });
+    }
+
+    loadFromStorage();
+    updateDisplay();
+  </script>
+</body>
+</html>
